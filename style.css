@@ -10,3 +10,42 @@ main {
   margin: 2rem auto;
   padding: 0 1rem;
 }
+
+form {
+  display: grid;
+  gap: 0.4rem;
+  background: #fff;
+  padding: 1.2rem;
+  border: 1px solid #d9dce3;
+  border-radius: 8px;
+}
+
+label {
+  font-weight: 600;
+  margin-top: 0.6rem;
+}
+
+input {
+  padding: 0.5rem;
+  font-size: 1rem;
+  border: 1px solid #b8bdc9;
+  border-radius: 4px;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.7rem;
+  font-size: 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: #1f5fbf;
+  color: #fff;
+  cursor: pointer;
+}
+
+.aviso { color: #4a5160; }
+.dica { color: #6b7280; font-size: 0.9rem; margin: 0; }
+
+#mensagem { margin-top: 1rem; font-weight: 600; }
+#mensagem.erro { color: #b3261e; }
+#mensagem.ok { color: #1b6e3c; }
