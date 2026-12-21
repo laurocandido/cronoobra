@@ -1,4 +1,6 @@
-const status = document.getElementById("status");
+import { ErroEntrada, lerOrcamento } from "./leitor.js";
+
+const status =document.getElementById("status");
 const formulario = document.getElementById("formulario");
 const campoArquivo = document.getElementById("arquivo");
 const campoInicio = document.getElementById("inicio");
@@ -47,7 +49,7 @@ campoArquivo.addEventListener("change", () => {
   mostrar("");
 });
 
-formulario.addEventListener("submit", (evento) => {
+formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const arquivo = campoArquivo.files[0];
   if (!arquivo) return mostrar("Escolha a planilha .xlsx.", "erro");
@@ -61,9 +63,18 @@ formulario.addEventListener("submit", (evento) => {
   if (textoDuracao === "" || !Number.isInteger(duracao) || duracao < 0) {
     return mostrar("A duração padrão deve ser um número inteiro, 0 ou maior.", "erro");
   }
-  mostrar(
-    `Entradas válidas: ${arquivo.name}, início ${campoInicio.value.trim()}, duração padrão ${duracao} dia(s).`,
-    "ok"
-  );
-  console.log({ arquivo: arquivo.name, inicio, duracao });
+  try {
+    const { linhas, avisos } = lerOrcamento(await arquivo.arrayBuffer());
+    console.log({ arquivo: arquivo.name, inicio, duracao });
+    console.table(linhas);
+    avisos.forEach((aviso) => console.warn(`AVISO: ${aviso}`));
+    const sufixo = avisos.length ? ` (${avisos.length} aviso(s) no console)` : "";
+    mostrar(`${linhas.length} linhas de orçamento lidas${sufixo}.`, "ok");
+  } catch (erro) {
+    if (!(erro instanceof ErroEntrada)) console.error(erro);
+    mostrar(
+      erro instanceof ErroEntrada ? `Erro: ${erro.message}` : "Erro inesperado ao ler a planilha.",
+      "erro"
+    );
+  }
 });
