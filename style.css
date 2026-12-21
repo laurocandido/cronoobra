@@ -51,6 +51,8 @@ th, td { border: 1px solid #d9dce3; padding: 0.25rem 0.5rem; text-align: left; }
 td.num { text-align: right; white-space: nowrap; }
 tr.resumo td { font-weight: 600; background: #eef1f6; }
 
+textarea { width: 100%; box-sizing: border-box; font-family: monospace; font-size: 0.8rem; }
+
 #mensagem { margin-top: 1rem; font-weight: 600; }
 #mensagem.erro { color: #b3261e; }
 #mensagem.ok { color: #1b6e3c; }

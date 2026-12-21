@@ -11,6 +11,12 @@ import {
   vincularSequencial,
 } from "./agenda.js";
 
+import { gerarMspdi } from "./mspdi.js";
+
+// "orcamento_galpao_ficticio.xlsx" -> "cronograma_galpao_ficticio"
+const nomeDoProjeto = (nomeArquivo) =>
+  "cronograma_" + nomeArquivo.replace(/\.xlsx$/i, "").replace(/^orcamento[_ -]*/i, "");
+
 const escaparHtml = (texto) =>
   String(texto).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -113,7 +119,10 @@ formulario.addEventListener("submit", async (evento) => {
       `término em <strong id="termino">${formatarData(termino)}</strong>, ` +
       `custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></p>` +
       `<table id="tabela"><thead><tr><th>Item</th><th>Tarefa</th><th>Início</th><th>Fim</th>` +
-      `<th>Custo</th></tr></thead><tbody>${linhasTabela}</tbody></table>`;
+      `<th>Custo</th></tr></thead><tbody>${linhasTabela}</tbody></table>` +
+      `<h2>Prévia do XML</h2><textarea id="xml-previa" readonly rows="12"></textarea>`;
+    const xml = gerarMspdi(ordenadas, nomeDoProjeto(arquivo.name), inicio);
+    document.getElementById("xml-previa").value = xml;
   } catch (erro) {
     if (!(erro instanceof ErroEntrada)) console.error(erro);
     mostrar(

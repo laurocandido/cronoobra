@@ -141,6 +141,32 @@ def main() -> int:
                 conteudo = pagina.locator(seletor).inner_text()
                 relatar(f"{nome}: {seletor} = {esperado}", esperado in conteudo, f"obtido {conteudo!r}")
 
+        # XML: bem formado e com os totais esperados
+        executar_caso(pagina, EXEMPLO, INICIO, DURACAO)
+        resultado = pagina.evaluate(
+            """() => {
+                const xml = document.getElementById('xml-previa').value;
+                const doc = new DOMParser().parseFromString(xml, 'application/xml');
+                const folhas = [...doc.getElementsByTagName('Task')];
+                return {
+                    erro: doc.getElementsByTagName('parsererror').length,
+                    tarefas: folhas.length,
+                    custoFolhas: folhas
+                        .filter(t => t.getElementsByTagName('Summary')[0].textContent === '0')
+                        .reduce((s, t) => s + Number(t.getElementsByTagName('Cost')[0].textContent), 0),
+                    inicio: doc.getElementsByTagName('StartDate')[0].textContent,
+                    fim: doc.getElementsByTagName('FinishDate')[0].textContent,
+                    deslocado: /Z<|[+-]\\d\\d:\\d\\d<\\/(Start|Finish)/.test(xml),
+                };
+            }"""
+        )
+        relatar("XML bem formado", resultado["erro"] == 0, str(resultado))
+        relatar("XML tem 52 tarefas", resultado["tarefas"] == 52, str(resultado["tarefas"]))
+        relatar("XML: custo das folhas = 252228800 centavos", resultado["custoFolhas"] == 252228800, str(resultado["custoFolhas"]))
+        relatar("XML: início 2027-01-04T08:00:00", resultado["inicio"] == "2027-01-04T08:00:00", resultado["inicio"])
+        relatar("XML: término 2027-10-15T17:00:00", resultado["fim"] == "2027-10-15T17:00:00", resultado["fim"])
+        relatar("XML: datas sem fuso (sem Z nem +hh:mm)", not resultado["deslocado"])
+
         relatar("sem erros no Console", not erros_console, "; ".join(erros_console))
         navegador.close()
 
