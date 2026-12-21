@@ -96,6 +96,11 @@ export function lerLinhas(matriz) {
 
 // Lê um ArrayBuffer .xlsx com SheetJS (window.XLSX) e devolve { linhas, avisos }.
 export function lerOrcamento(buffer, XLSX = window.XLSX) {
+  const bytes = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
+  if (bytes.length < 2 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+    // .xlsx é um zip (começa com "PK"); o SheetJS aceitaria texto puro como CSV.
+    throw new ErroEntrada("Não foi possível ler o arquivo. Ele é um .xlsx válido?");
+  }
   let planilha;
   try {
     const livro = XLSX.read(buffer, { type: "array" });

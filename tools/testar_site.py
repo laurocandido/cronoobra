@@ -24,7 +24,7 @@ CASOS = [
     ("sem descrição", TESTES / "sem_descricao.xlsx", "erro", "sem Descrição"),
     ("planilha vazia", TESTES / "vazia.xlsx", "erro", "Nenhuma linha de orçamento encontrada"),
     ("número inválido", TESTES / "numero_invalido.xlsx", "erro", "número inválido"),
-    ("não é xlsx", TESTES / "nao_e_xlsx.xlsx", "erro", "Erro:"),
+    ("não é xlsx", TESTES / "nao_e_xlsx.xlsx", "erro", "Erro: Não foi possível ler o arquivo. Ele é um .xlsx válido?"),
 ]
 
 
