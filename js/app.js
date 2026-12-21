@@ -1,4 +1,5 @@
 import { ErroEntrada, lerOrcamento } from "./leitor.js";
+import { custoTotal, ehResumo, formatarReais, montarEap } from "./eap.js";
 
 const status =document.getElementById("status");
 const formulario = document.getElementById("formulario");
@@ -7,6 +8,7 @@ const campoInicio = document.getElementById("inicio");
 const campoDuracao = document.getElementById("duracao");
 const infoArquivo = document.getElementById("info-arquivo");
 const mensagem = document.getElementById("mensagem");
+const resumo = document.getElementById("resumo");
 
 if (window.XLSX) {
   status.textContent = `Pronto. SheetJS ${window.XLSX.version} carregado.`;
@@ -19,6 +21,7 @@ function formatarTamanho(bytes) {
 }
 
 function mostrar(texto, tipo) {
+  resumo.innerHTML = "";
   mensagem.textContent = texto;
   mensagem.className = tipo || "";
 }
@@ -64,12 +67,18 @@ formulario.addEventListener("submit", async (evento) => {
     return mostrar("A duração padrão deve ser um número inteiro, 0 ou maior.", "erro");
   }
   try {
-    const { linhas, avisos } = lerOrcamento(await arquivo.arrayBuffer());
+    const lido = lerOrcamento(await arquivo.arrayBuffer());
+    const { ordenadas, avisos: avisosEap } = montarEap(lido.linhas);
+    const avisos = [...lido.avisos, ...avisosEap];
     console.log({ arquivo: arquivo.name, inicio, duracao });
-    console.table(linhas);
     avisos.forEach((aviso) => console.warn(`AVISO: ${aviso}`));
     const sufixo = avisos.length ? ` (${avisos.length} aviso(s) no console)` : "";
-    mostrar(`${linhas.length} linhas de orçamento lidas${sufixo}.`, "ok");
+    mostrar(`${lido.linhas.length} linhas de orçamento lidas${sufixo}.`, "ok");
+
+    const folhas = ordenadas.filter((t) => !ehResumo(t)).length;
+    resumo.innerHTML =
+      `<p><strong>${ordenadas.length}</strong> tarefas (<span id="folhas">${folhas}</span> folhas), ` +
+      `custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></p>`;
   } catch (erro) {
     if (!(erro instanceof ErroEntrada)) console.error(erro);
     mostrar(

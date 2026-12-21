@@ -15,25 +15,54 @@ TESTES = RAIZ / "saida" / "testes"
 INICIO = "04/01/2027"
 DURACAO = "5"
 
-# (nome, arquivo, classe esperada, trecho esperado na mensagem)
+# (nome, arquivo, classe esperada, trecho esperado na mensagem, [(seletor, trecho esperado)])
 CASOS = [
-    ("galpão de exemplo", EXEMPLO, "ok", "52 linhas de orçamento lidas"),
-    ("sem cabeçalho", TESTES / "sem_cabecalho.xlsx", "erro", "Cabeçalho não encontrado"),
-    ("item repetido", TESTES / "item_repetido.xlsx", "erro", "Item 1 repetido"),
-    ("item inválido", TESTES / "item_invalido.xlsx", "erro", "Item inválido"),
-    ("sem descrição", TESTES / "sem_descricao.xlsx", "erro", "sem Descrição"),
-    ("planilha vazia", TESTES / "vazia.xlsx", "erro", "Nenhuma linha de orçamento encontrada"),
-    ("número inválido", TESTES / "numero_invalido.xlsx", "erro", "número inválido"),
-    ("não é xlsx", TESTES / "nao_e_xlsx.xlsx", "erro", "Erro: Não foi possível ler o arquivo. Ele é um .xlsx válido?"),
+    (
+        "galpão de exemplo",
+        EXEMPLO,
+        "ok",
+        "52 linhas de orçamento lidas",
+        [
+            ("#resumo", "52 tarefas"),
+            ("#resumo", "41 folhas"),
+            ("#custo-total", "R$ 2.522.288,00"),
+        ],
+    ),
+    ("sem cabeçalho", TESTES / "sem_cabecalho.xlsx", "erro", "Cabeçalho não encontrado", []),
+    ("item repetido", TESTES / "item_repetido.xlsx", "erro", "Item 1 repetido", []),
+    ("item inválido", TESTES / "item_invalido.xlsx", "erro", "Item inválido", []),
+    ("sem descrição", TESTES / "sem_descricao.xlsx", "erro", "sem Descrição", []),
+    ("planilha vazia", TESTES / "vazia.xlsx", "erro", "Nenhuma linha de orçamento encontrada", []),
+    ("número inválido", TESTES / "numero_invalido.xlsx", "erro", "número inválido", []),
+    (
+        "não é xlsx",
+        TESTES / "nao_e_xlsx.xlsx",
+        "erro",
+        "Erro: Não foi possível ler o arquivo. Ele é um .xlsx válido?",
+        [],
+    ),
+    (
+        "item sem grupo",
+        TESTES / "sem_grupo.xlsx",
+        "erro",
+        "Item 1.1 não tem o grupo 1 na planilha",
+        [],
+    ),
+    (
+        "centavos exatos",
+        TESTES / "centavos.xlsx",
+        "ok",
+        "4 linhas de orçamento lidas",
+        [("#custo-total", "R$ 1.234,86"), ("#resumo", "4 tarefas")],
+    ),
 ]
 
 
 def garantir_arquivos() -> None:
-    if not TESTES.exists() or not (TESTES / "vazia.xlsx").exists():
-        sys.path.insert(0, str(RAIZ / "tools"))
-        from gerar_testes import gerar
+    sys.path.insert(0, str(RAIZ / "tools"))
+    from gerar_testes import gerar
 
-        gerar(TESTES)
+    gerar(TESTES)
 
 
 def executar_caso(pagina, arquivo: Path, inicio: str, duracao: str) -> tuple[str, str]:
@@ -66,10 +95,13 @@ def main() -> int:
 
         relatar("SheetJS carregado", pagina.evaluate("!!window.XLSX"))
 
-        for nome, arquivo, classe, trecho in CASOS:
+        for nome, arquivo, classe, trecho, extras in CASOS:
             texto, classes = executar_caso(pagina, arquivo, INICIO, DURACAO)
             ok = trecho in texto and classe in classes.split()
             relatar(nome, ok, f"mensagem {texto!r} (classe {classes!r}), esperado {trecho!r}")
+            for seletor, esperado in extras:
+                conteudo = pagina.locator(seletor).inner_text().replace("\xa0", " ")
+                relatar(f"  {nome}: {seletor} contém {esperado!r}", esperado in conteudo, f"obtido {conteudo!r}")
 
         relatar("sem erros no Console", not erros_console, "; ".join(erros_console))
         navegador.close()

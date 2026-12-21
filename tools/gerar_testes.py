@@ -23,6 +23,18 @@ def gerar(pasta: Path) -> None:
     salvar(pasta, "sem_descricao.xlsx", [CABECALHO, ["1", None, None, None, 10]])
     salvar(pasta, "vazia.xlsx", [CABECALHO])
     salvar(pasta, "numero_invalido.xlsx", [CABECALHO, ["1", "Grupo", "vb", 1, "abc"]])
+    salvar(pasta, "sem_grupo.xlsx", [CABECALHO, ["1.1", "Filho sem pai", "m", 1, 10]])
+    salvar(
+        pasta,
+        "centavos.xlsx",
+        [
+            CABECALHO,
+            ["1", "Grupo", None, None, 999],
+            ["1.1", "Valor em texto BR", "vb", 1, "R$ 1.234,56"],
+            ["1.2", "Dez centavos", "vb", 1, 0.1],
+            ["1.3", "Vinte centavos", "vb", 1, 0.2],
+        ],
+    )
     (pasta / "nao_e_xlsx.xlsx").write_text("isto nao e um xlsx", encoding="utf-8")
 
 
