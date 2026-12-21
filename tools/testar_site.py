@@ -58,6 +58,29 @@ CASOS = [
 ]
 
 
+# Casos do agendamento: (nome, início, duração, [(seletor, trecho esperado)])
+CASOS_AGENDA = [
+    (
+        "agenda: início 04/01/2027, duração 5",
+        "04/01/2027",
+        "5",
+        [("#dias-uteis", "205"), ("#termino", "15/10/2027")],
+    ),
+    (
+        "agenda: início num sábado vai para a segunda",
+        "02/01/2027",
+        "5",
+        [("#dias-uteis", "205"), ("#termino", "15/10/2027")],
+    ),
+    (
+        "agenda: duração 2",
+        "04/01/2027",
+        "2",
+        [("#dias-uteis", "82")],
+    ),
+]
+
+
 def garantir_arquivos() -> None:
     sys.path.insert(0, str(RAIZ / "tools"))
     from gerar_testes import gerar
@@ -102,6 +125,21 @@ def main() -> int:
             for seletor, esperado in extras:
                 conteudo = pagina.locator(seletor).inner_text().replace("\xa0", " ")
                 relatar(f"  {nome}: {seletor} contém {esperado!r}", esperado in conteudo, f"obtido {conteudo!r}")
+
+        # Tabela do galpão (início 04/01/2027, duração 5)
+        executar_caso(pagina, EXEMPLO, INICIO, DURACAO)
+        linhas = pagina.locator("#tabela tbody tr")
+        relatar("tabela tem 52 linhas", linhas.count() == 52, f"obtido {linhas.count()}")
+        primeira = linhas.nth(1).inner_text().replace("\t", " | ")  # 1.1, mobilização
+        relatar("tarefa 1.1 vai de 04/01/2027 a 08/01/2027", "04/01/2027" in primeira and "08/01/2027" in primeira, primeira)
+        resumo_raiz = linhas.nth(0).inner_text()
+        relatar("grupo 1 começa em 04/01/2027", "04/01/2027" in resumo_raiz, resumo_raiz)
+
+        for nome, inicio, duracao, extras in CASOS_AGENDA:
+            executar_caso(pagina, EXEMPLO, inicio, duracao)
+            for seletor, esperado in extras:
+                conteudo = pagina.locator(seletor).inner_text()
+                relatar(f"{nome}: {seletor} = {esperado}", esperado in conteudo, f"obtido {conteudo!r}")
 
         relatar("sem erros no Console", not erros_console, "; ".join(erros_console))
         navegador.close()

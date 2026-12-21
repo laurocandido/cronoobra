@@ -46,6 +46,11 @@ button {
 .aviso { color: #4a5160; }
 .dica { color: #6b7280; font-size: 0.9rem; margin: 0; }
 
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.85rem; }
+th, td { border: 1px solid #d9dce3; padding: 0.25rem 0.5rem; text-align: left; }
+td.num { text-align: right; white-space: nowrap; }
+tr.resumo td { font-weight: 600; background: #eef1f6; }
+
 #mensagem { margin-top: 1rem; font-weight: 600; }
 #mensagem.erro { color: #b3261e; }
 #mensagem.ok { color: #1b6e3c; }

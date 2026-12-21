@@ -1,7 +1,23 @@
 import { ErroEntrada, lerOrcamento } from "./leitor.js";
-import { custoTotal, ehResumo, formatarReais, montarEap } from "./eap.js";
+import { custo, custoTotal, ehResumo, formatarReais, montarEap } from "./eap.js";
+import {
+  aplicarDuracoes,
+  datas,
+  fimDoProjeto,
+  formatarData,
+  programar,
+  proximoUtil,
+  terminoDoProjeto,
+  vincularSequencial,
+} from "./agenda.js";
 
-const status =document.getElementById("status");
+const escaparHtml = (texto) =>
+  String(texto).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// "AAAA-MM-DDTHH:MM:SS" -> "dd/mm/aaaa"
+const dataIso = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+const status = document.getElementById("status");
 const formulario = document.getElementById("formulario");
 const campoArquivo = document.getElementById("arquivo");
 const campoInicio = document.getElementById("inicio");
@@ -75,10 +91,29 @@ formulario.addEventListener("submit", async (evento) => {
     const sufixo = avisos.length ? ` (${avisos.length} aviso(s) no console)` : "";
     mostrar(`${lido.linhas.length} linhas de orçamento lidas${sufixo}.`, "ok");
 
+    aplicarDuracoes(ordenadas, duracao);
+    vincularSequencial(ordenadas);
+    programar(ordenadas);
+
     const folhas = ordenadas.filter((t) => !ehResumo(t)).length;
+    const termino = terminoDoProjeto(ordenadas, inicio);
+    const linhasTabela = ordenadas
+      .map((t) => {
+        const [comeco, fim] = datas(t, proximoUtil(inicio));
+        return (
+          `<tr class="${ehResumo(t) ? "resumo" : ""}"><td>${escaparHtml(t.item)}</td>` +
+          `<td>${escaparHtml(t.nome)}</td><td>${dataIso(comeco)}</td><td>${dataIso(fim)}</td>` +
+          `<td class="num">${formatarReais(custo(t))}</td></tr>`
+        );
+      })
+      .join("");
     resumo.innerHTML =
       `<p><strong>${ordenadas.length}</strong> tarefas (<span id="folhas">${folhas}</span> folhas), ` +
-      `custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></p>`;
+      `<strong id="dias-uteis">${fimDoProjeto(ordenadas)}</strong> dias úteis, ` +
+      `término em <strong id="termino">${formatarData(termino)}</strong>, ` +
+      `custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></p>` +
+      `<table id="tabela"><thead><tr><th>Item</th><th>Tarefa</th><th>Início</th><th>Fim</th>` +
+      `<th>Custo</th></tr></thead><tbody>${linhasTabela}</tbody></table>`;
   } catch (erro) {
     if (!(erro instanceof ErroEntrada)) console.error(erro);
     mostrar(
