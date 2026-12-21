@@ -3,34 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Orçamento para Cronograma MSPDI</title>
+  <title>CronoObra — Orçamento para Cronograma MS Project</title>
+  <meta name="description" content="Converte a planilha de orçamento de obra (.xlsx) em cronograma para o MS Project (XML MSPDI), direto no navegador.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>Orçamento para Cronograma MSPDI</h1>
-    <p class="aviso">Tudo acontece no seu navegador. Nenhum dado é enviado a servidor.</p>
-    <p><a href="exemplos/orcamento_galpao_ficticio.xlsx" download>Baixar planilha de exemplo</a></p>
+  <header class="topo">
+    <div class="miolo">
+      <h1>CronoObra — Orçamento para Cronograma MS Project</h1>
+      <p>Envie a planilha de orçamento (.xlsx) e baixe o cronograma em XML para abrir no MS Project.</p>
+    </div>
+  </header>
 
-    <form id="formulario" novalidate>
-      <label for="arquivo">Planilha de orçamento (.xlsx)</label>
-      <input type="file" id="arquivo" accept=".xlsx">
-      <p id="info-arquivo" class="dica"></p>
+  <main class="miolo">
+    <section class="cartao">
+      <p class="exemplo">
+        <a href="exemplos/orcamento_galpao_ficticio.xlsx" download>Baixar planilha de exemplo</a>
+      </p>
+      <p class="dica">Colunas obrigatórias: Item, Descrição, Unidade, Quantidade, Valor Total.</p>
 
-      <label for="inicio">Data de início (dd/mm/aaaa)</label>
-      <input type="text" id="inicio" inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off">
+      <form id="formulario" novalidate>
+        <label for="arquivo">Planilha de orçamento (.xlsx)</label>
+        <input type="file" id="arquivo" accept=".xlsx">
+        <p id="info-arquivo" class="dica"></p>
 
-      <label for="duracao">Duração padrão por tarefa (dias úteis)</label>
-      <input type="number" id="duracao" value="5" min="0" step="1">
+        <div class="campos">
+          <div>
+            <label for="inicio">Data de início (dd/mm/aaaa)</label>
+            <input type="text" id="inicio" inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off">
+          </div>
+          <div>
+            <label for="duracao">Duração padrão por tarefa (dias úteis)</label>
+            <input type="number" id="duracao" value="5" min="0" step="1">
+          </div>
+        </div>
 
-      <button type="submit">Gerar</button>
-    </form>
+        <button type="submit">Gerar</button>
+      </form>
 
-    <p id="mensagem" role="alert"></p>
+      <p id="mensagem" role="alert"></p>
+    </section>
+
     <section id="resumo"></section>
-    <p id="status" class="dica">Verificando bibliotecas...</p>
+    <p id="status" class="erro" role="alert" hidden></p>
   </main>
+
+  <footer class="rodape">
+    <div class="miolo">Seus dados não saem do navegador · Lauro — Planejamento de Obras</div>
+  </footer>
+
   <script src="vendor/xlsx.full.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>

@@ -1,8 +1,9 @@
-﻿"""Testa o site no Chromium headless. Pré-requisito: python -m http.server 8000 na raiz do projeto.
+"""Testa o site no Chromium headless. Pré-requisito: python -m http.server 8000 na raiz do projeto.
 
 Uso: python tools/testar_site.py
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -26,8 +27,8 @@ CASOS = [
         "ok",
         "52 linhas de orçamento lidas",
         [
-            ("#resumo", "52 tarefas"),
-            ("#resumo", "41 folhas"),
+            ("#n-tarefas", "52"),
+            ("#folhas", "41"),
             ("#custo-total", "R$ 2.522.288,00"),
         ],
     ),
@@ -56,7 +57,7 @@ CASOS = [
         TESTES / "centavos.xlsx",
         "ok",
         "4 linhas de orçamento lidas",
-        [("#custo-total", "R$ 1.234,86"), ("#resumo", "4 tarefas")],
+        [("#custo-total", "R$ 1.234,86"), ("#n-tarefas", "4")],
     ),
 ]
 
@@ -84,7 +85,8 @@ CASOS_AGENDA = [
 ]
 
 
-SCRIPT_PYTHON = Path(r"C:\Users\lauro\Documents\freelance-kit\scripts\orcamento_para_mspdi.py")
+FREELANCE_KIT = os.environ.get("FREELANCE_KIT")  # pasta do freelance-kit (referência Python)
+SCRIPT_PYTHON = Path(FREELANCE_KIT) / "scripts" / "orcamento_para_mspdi.py" if FREELANCE_KIT else None
 SAIDA_SITE = RAIZ / "saida" / "site" / "cronograma_galpao_ficticio.xml"
 SAIDA_REF = RAIZ / "saida" / "referencia" / "cronograma_galpao_ficticio.xml"
 
@@ -208,18 +210,38 @@ def main() -> int:
             download.value.suggested_filename,
         )
         download.value.save_as(SAIDA_SITE)
-        gerar_referencia()
-        divergencias, r = comparar(SAIDA_SITE, SAIDA_REF)
-        print(
-            f"      comparação: {r['tarefas']} tarefas, custo {r['custo_centavos']} centavos, "
-            f"término {r['termino']}, {len(divergencias)} divergência(s)"
-        )
-        for d in divergencias[:20]:
-            print(f"        - {d}")
-        relatar("comparação semântica com o Python: 0 divergências", not divergencias)
-        relatar("comparação: 52 tarefas", r["tarefas"] == 52, str(r["tarefas"]))
-        relatar("comparação: custo R$ 2.522.288,00", r["custo_centavos"] == 252228800, str(r["custo_centavos"]))
-        relatar("comparação: término 15/10/2027", r["termino"].startswith("2027-10-15"), r["termino"])
+        if not SCRIPT_PYTHON or not SCRIPT_PYTHON.exists():
+            print("SKIP  comparação semântica com o Python (defina FREELANCE_KIT com a pasta do freelance-kit)")
+        else:
+            gerar_referencia()
+            divergencias, r = comparar(SAIDA_SITE, SAIDA_REF)
+            print(
+                f"      comparação: {r['tarefas']} tarefas, custo {r['custo_centavos']} centavos, "
+                f"término {r['termino']}, {len(divergencias)} divergência(s)"
+            )
+            for d in divergencias[:20]:
+                print(f"        - {d}")
+            relatar("comparação semântica com o Python: 0 divergências", not divergencias)
+            relatar("comparação: 52 tarefas", r["tarefas"] == 52, str(r["tarefas"]))
+            relatar("comparação: custo R$ 2.522.288,00", r["custo_centavos"] == 252228800, str(r["custo_centavos"]))
+            relatar("comparação: término 15/10/2027", r["termino"].startswith("2027-10-15"), r["termino"])
+
+        # Página inicial (etapa 8)
+        pagina.goto(URL)
+        relatar("título da aba", pagina.title() == "CronoObra — Orçamento para Cronograma MS Project", pagina.title())
+        relatar("h1", pagina.locator("h1").inner_text() == "CronoObra — Orçamento para Cronograma MS Project")
+        relatar("aviso do SheetJS oculto quando carrega", not pagina.locator("#status").is_visible())
+        corpo = pagina.locator("body").inner_text()
+        relatar("colunas obrigatórias na tela", "Colunas obrigatórias: Item, Descrição, Unidade, Quantidade, Valor Total." in corpo)
+        relatar("rodapé", "Seus dados não saem do navegador · Lauro — Planejamento de Obras" in corpo)
+        relatar("link da planilha de exemplo", pagina.locator("a[href='exemplos/orcamento_galpao_ficticio.xlsx']").count() == 1)
+
+        # Se o SheetJS falhar, o erro precisa aparecer (página separada: o erro de rede não conta no Console)
+        pagina_sem_lib = navegador.new_page()
+        pagina_sem_lib.route("**/vendor/xlsx.full.min.js", lambda rota: rota.abort())
+        pagina_sem_lib.goto(URL)
+        relatar("erro do SheetJS visível quando falha", pagina_sem_lib.locator("#status").is_visible() and "SheetJS" in pagina_sem_lib.locator("#status").inner_text())
+        pagina_sem_lib.close()
 
         relatar("sem erros no Console", not erros_console, "; ".join(erros_console))
         navegador.close()

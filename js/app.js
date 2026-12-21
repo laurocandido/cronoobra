@@ -32,10 +32,10 @@ const infoArquivo = document.getElementById("info-arquivo");
 const mensagem = document.getElementById("mensagem");
 const resumo = document.getElementById("resumo");
 
-if (window.XLSX) {
-  status.textContent = `Pronto. SheetJS ${window.XLSX.version} carregado.`;
-} else {
-  status.textContent = "Erro: SheetJS não carregou.";
+// O aviso só aparece se a biblioteca falhar; quando carrega, fica oculto.
+if (!window.XLSX) {
+  status.textContent = "Erro: a biblioteca de leitura de planilhas (SheetJS) não carregou. Recarregue a página.";
+  status.hidden = false;
 }
 
 function formatarTamanho(bytes) {
@@ -122,8 +122,8 @@ formulario.addEventListener("submit", async (evento) => {
       `<li><strong id="n-tarefas">${ordenadas.length}</strong> tarefas</li>` +
       `<li><strong id="folhas">${folhas}</strong> folhas</li>` +
       `<li><strong id="dias-uteis">${fimDoProjeto(ordenadas)}</strong> dias úteis</li>` +
-      `<li>término <strong id="termino">${formatarData(termino)}</strong></li>` +
-      `<li>custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></li></ul>` +
+      `<li><strong id="termino">${formatarData(termino)}</strong> término</li>` +
+      `<li><strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong> custo total</li></ul>` +
       listaAvisos +
       `<button type="button" id="baixar-xml">Baixar cronograma (.xml)</button>` +
       `<h2>Tarefas</h2><div class="rolagem"><table id="tabela"><thead><tr><th>Item</th><th>Tarefa</th>` +
