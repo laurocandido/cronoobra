@@ -94,8 +94,7 @@ formulario.addEventListener("submit", async (evento) => {
     const avisos = [...lido.avisos, ...avisosEap];
     console.log({ arquivo: arquivo.name, inicio, duracao });
     avisos.forEach((aviso) => console.warn(`AVISO: ${aviso}`));
-    const sufixo = avisos.length ? ` (${avisos.length} aviso(s) no console)` : "";
-    mostrar(`${lido.linhas.length} linhas de orçamento lidas${sufixo}.`, "ok");
+    mostrar(`${lido.linhas.length} linhas de orçamento lidas.`, "ok");
 
     aplicarDuracoes(ordenadas, duracao);
     vincularSequencial(ordenadas);
@@ -113,23 +112,27 @@ formulario.addEventListener("submit", async (evento) => {
         );
       })
       .join("");
+    const listaAvisos = avisos.length
+      ? `<div id="avisos"><h2>Avisos (${avisos.length})</h2><ul>${avisos
+          .map((a) => `<li>${escaparHtml(a)}</li>`)
+          .join("")}</ul></div>`
+      : "";
     resumo.innerHTML =
-      `<p><strong>${ordenadas.length}</strong> tarefas (<span id="folhas">${folhas}</span> folhas), ` +
-      `<strong id="dias-uteis">${fimDoProjeto(ordenadas)}</strong> dias úteis, ` +
-      `término em <strong id="termino">${formatarData(termino)}</strong>, ` +
-      `custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></p>` +
-      `<table id="tabela"><thead><tr><th>Item</th><th>Tarefa</th><th>Início</th><th>Fim</th>` +
-      `<th>Custo</th></tr></thead><tbody>${linhasTabela}</tbody></table>` +
-      `<h2>Prévia do XML</h2><textarea id="xml-previa" readonly rows="12"></textarea>`;
+      `<h2>Resumo</h2><ul id="indicadores">` +
+      `<li><strong id="n-tarefas">${ordenadas.length}</strong> tarefas</li>` +
+      `<li><strong id="folhas">${folhas}</strong> folhas</li>` +
+      `<li><strong id="dias-uteis">${fimDoProjeto(ordenadas)}</strong> dias úteis</li>` +
+      `<li>término <strong id="termino">${formatarData(termino)}</strong></li>` +
+      `<li>custo total <strong id="custo-total">${formatarReais(custoTotal(ordenadas))}</strong></li></ul>` +
+      listaAvisos +
+      `<button type="button" id="baixar-xml">Baixar cronograma (.xml)</button>` +
+      `<h2>Tarefas</h2><div class="rolagem"><table id="tabela"><thead><tr><th>Item</th><th>Tarefa</th>` +
+      `<th>Início</th><th>Fim</th><th>Custo</th></tr></thead><tbody>${linhasTabela}</tbody></table></div>` +
+      `<details><summary>Prévia do XML</summary><textarea id="xml-previa" readonly rows="12"></textarea></details>`;
     const xml = gerarMspdi(ordenadas, nomeDoProjeto(arquivo.name), inicio);
     document.getElementById("xml-previa").value = xml;
 
-    // Botão provisório (etapa 6): salva o XML para a comparação. O definitivo vem na etapa 7.
-    const botao = document.createElement("button");
-    botao.type = "button";
-    botao.id = "baixar-xml";
-    botao.textContent = "Salvar XML (provisório)";
-    botao.addEventListener("click", () => {
+    document.getElementById("baixar-xml").addEventListener("click", () => {
       const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
       const link = document.createElement("a");
       link.href = url;
@@ -137,7 +140,6 @@ formulario.addEventListener("submit", async (evento) => {
       link.click();
       URL.revokeObjectURL(url);
     });
-    resumo.prepend(botao);
   } catch (erro) {
     if (!(erro instanceof ErroEntrada)) console.error(erro);
     mostrar(

@@ -1,4 +1,4 @@
-"""Testa o site no Chromium headless. Pré-requisito: python -m http.server 8000 na raiz do projeto.
+﻿"""Testa o site no Chromium headless. Pré-requisito: python -m http.server 8000 na raiz do projeto.
 
 Uso: python tools/testar_site.py
 """
@@ -159,6 +159,17 @@ def main() -> int:
                 conteudo = pagina.locator(seletor).inner_text()
                 relatar(f"{nome}: {seletor} = {esperado}", esperado in conteudo, f"obtido {conteudo!r}")
 
+        # Resumo da tela e avisos (centavos.xlsx: o grupo declara R$ 999,00 mas a soma dos itens difere)
+        executar_caso(pagina, TESTES / "centavos.xlsx", INICIO, DURACAO)
+        avisos = pagina.locator("#avisos").inner_text()
+        relatar("avisos aparecem na tela", "Item 1: Valor Total R$ 999,00 difere da soma dos subitens R$ 1.234,86" in avisos, avisos)
+        executar_caso(pagina, EXEMPLO, INICIO, DURACAO)
+        relatar("galpão sem avisos", pagina.locator("#avisos").count() == 0)
+        for seletor, esperado in [("#n-tarefas", "52"), ("#folhas", "41"), ("#dias-uteis", "205"),
+                                  ("#termino", "15/10/2027"), ("#custo-total", "R$ 2.522.288,00")]:
+            valor = pagina.locator(seletor).inner_text().replace("\xa0", " ")
+            relatar(f"resumo: {seletor} = {esperado}", valor == esperado, valor)
+
         # XML: bem formado e com os totais esperados
         executar_caso(pagina, EXEMPLO, INICIO, DURACAO)
         resultado = pagina.evaluate(
@@ -183,12 +194,19 @@ def main() -> int:
         relatar("XML: custo das folhas = 252228800 centavos", resultado["custoFolhas"] == 252228800, str(resultado["custoFolhas"]))
         relatar("XML: início 2027-01-04T08:00:00", resultado["inicio"] == "2027-01-04T08:00:00", resultado["inicio"])
         relatar("XML: término 2027-10-15T17:00:00", resultado["fim"] == "2027-10-15T17:00:00", resultado["fim"])
+        xml_texto = pagina.locator("#xml-previa").input_value()
+        relatar("XML: Estimated=0 em todas as tarefas", xml_texto.count("<Estimated>0</Estimated>") == 52 and "<Estimated>1<" not in xml_texto)
         relatar("XML: datas sem fuso (sem Z nem +hh:mm)", not resultado["deslocado"])
 
         # Comparação semântica com o XML gerado pelo script Python do freelance-kit
         with pagina.expect_download() as download:
             pagina.click("#baixar-xml")
         SAIDA_SITE.parent.mkdir(parents=True, exist_ok=True)
+        relatar(
+            "download: nome cronograma_galpao_ficticio.xml",
+            download.value.suggested_filename == "cronograma_galpao_ficticio.xml",
+            download.value.suggested_filename,
+        )
         download.value.save_as(SAIDA_SITE)
         gerar_referencia()
         divergencias, r = comparar(SAIDA_SITE, SAIDA_REF)

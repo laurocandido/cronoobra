@@ -122,7 +122,7 @@ export function gerarMspdi(ordenadas, nome, inicioEscolhido) {
       no("DurationFormat", FORMATO_DIAS),
       no("Work", "PT0H0M0S"),
       no("EffortDriven", false),
-      no("Estimated", tarefa.estimada && !resumo),
+      no("Estimated", false), // 0 evita o "?" nas durações do MS Project / ProjectLibre
       no("Milestone", !resumo && tarefa.duracao === 0),
       no("Summary", resumo),
       no("FixedCost", resumo ? 0 : custo(tarefa)),
