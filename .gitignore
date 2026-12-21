@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+.vercel/
+.DS_Store
+Thumbs.db
+saida/
+*.log
+.env
