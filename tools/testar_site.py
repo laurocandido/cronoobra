@@ -3,12 +3,15 @@
 Uso: python tools/testar_site.py
 """
 
+import subprocess
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "tools"))
+from comparar import comparar  # noqa: E402
 URL = "http://localhost:8000"
 EXEMPLO = RAIZ / "exemplos" / "orcamento_galpao_ficticio.xlsx"
 TESTES = RAIZ / "saida" / "testes"
@@ -79,6 +82,21 @@ CASOS_AGENDA = [
         [("#dias-uteis", "82")],
     ),
 ]
+
+
+SCRIPT_PYTHON = Path(r"C:\Users\lauro\Documents\freelance-kit\scripts\orcamento_para_mspdi.py")
+SAIDA_SITE = RAIZ / "saida" / "site" / "cronograma_galpao_ficticio.xml"
+SAIDA_REF = RAIZ / "saida" / "referencia" / "cronograma_galpao_ficticio.xml"
+
+
+def gerar_referencia() -> None:
+    """Roda o script do freelance-kit (somente leitura) escrevendo em saida/referencia/."""
+    SAIDA_REF.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [sys.executable, str(SCRIPT_PYTHON), "--entrada", str(EXEMPLO), "--saida", str(SAIDA_REF), "--inicio", INICIO],
+        check=True,
+        capture_output=True,
+    )
 
 
 def garantir_arquivos() -> None:
@@ -166,6 +184,24 @@ def main() -> int:
         relatar("XML: início 2027-01-04T08:00:00", resultado["inicio"] == "2027-01-04T08:00:00", resultado["inicio"])
         relatar("XML: término 2027-10-15T17:00:00", resultado["fim"] == "2027-10-15T17:00:00", resultado["fim"])
         relatar("XML: datas sem fuso (sem Z nem +hh:mm)", not resultado["deslocado"])
+
+        # Comparação semântica com o XML gerado pelo script Python do freelance-kit
+        with pagina.expect_download() as download:
+            pagina.click("#baixar-xml")
+        SAIDA_SITE.parent.mkdir(parents=True, exist_ok=True)
+        download.value.save_as(SAIDA_SITE)
+        gerar_referencia()
+        divergencias, r = comparar(SAIDA_SITE, SAIDA_REF)
+        print(
+            f"      comparação: {r['tarefas']} tarefas, custo {r['custo_centavos']} centavos, "
+            f"término {r['termino']}, {len(divergencias)} divergência(s)"
+        )
+        for d in divergencias[:20]:
+            print(f"        - {d}")
+        relatar("comparação semântica com o Python: 0 divergências", not divergencias)
+        relatar("comparação: 52 tarefas", r["tarefas"] == 52, str(r["tarefas"]))
+        relatar("comparação: custo R$ 2.522.288,00", r["custo_centavos"] == 252228800, str(r["custo_centavos"]))
+        relatar("comparação: término 15/10/2027", r["termino"].startswith("2027-10-15"), r["termino"])
 
         relatar("sem erros no Console", not erros_console, "; ".join(erros_console))
         navegador.close()

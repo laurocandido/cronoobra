@@ -123,6 +123,21 @@ formulario.addEventListener("submit", async (evento) => {
       `<h2>Prévia do XML</h2><textarea id="xml-previa" readonly rows="12"></textarea>`;
     const xml = gerarMspdi(ordenadas, nomeDoProjeto(arquivo.name), inicio);
     document.getElementById("xml-previa").value = xml;
+
+    // Botão provisório (etapa 6): salva o XML para a comparação. O definitivo vem na etapa 7.
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.id = "baixar-xml";
+    botao.textContent = "Salvar XML (provisório)";
+    botao.addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${nomeDoProjeto(arquivo.name)}.xml`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+    resumo.prepend(botao);
   } catch (erro) {
     if (!(erro instanceof ErroEntrada)) console.error(erro);
     mostrar(
