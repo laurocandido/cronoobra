@@ -22,7 +22,9 @@ export function lerNumero(celula, contexto) {
   if (celula === null || celula === undefined || celula === "") return null;
   if (typeof celula === "number") return celula;
   let texto = String(celula).replace("R$", "").replace(/\u00a0/g, "").replace(/ /g, "");
-  if (texto.includes(",")) texto = texto.replace(/\./g, "").replace(",", ".");
+  if (texto.includes(",") || /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(texto)) {
+    texto = texto.replace(/\./g, "").replace(",", ".");
+  }
   if (!NUMERO.test(texto)) {
     throw new ErroEntrada(`${contexto}: número inválido ${JSON.stringify(celula)}`);
   }
