@@ -2,3 +2,6 @@ tools/
 saida/
 PLANO.md
 *.py
+AGENTS.md
+CLAUDE.md
+.agents/
